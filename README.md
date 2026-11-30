@@ -1,150 +1,160 @@
-*This project has been created as part of the 42 curriculum by ael-biya.*
+*This project has been created as part of the 42 curriculum by moel-ben.*
 
 # ft_printf
 
 ## Description
 
-**ft_printf** is a recode of the C function `printf()`. The goal of the project is to learn how to write a **variadic function**, a function that accepts a variable number of arguments.
+The **ft_printf** project is part of the 42 curriculum. Its objective is to recreate the behavior of the standard C library function `printf()`.
 
-The project produces a static library, `libftprintf.a`, which contains the function:
+The goal is to understand variadic functions, format strings, data types, memory management, and output handling using the `write()` system call.
 
-```c
-int ft_printf(const char *format, ...);
-```
+Our implementation provides a custom function called `ft_printf()` that processes a format string and displays different types of data according to the specified conversion characters.
 
-It prints the formatted text on the standard output and returns the number of characters printed, or `-1` if an error occurs (for example when `write` fails).
+### Supported conversions
 
-### Handled conversions
-
-| Conversion | Prints |
+| Conversion | Description |
 |---|---|
-| `%c` | a single character |
-| `%s` | a string (`(null)` if the pointer is NULL) |
-| `%p` | a pointer in hexadecimal (`(nil)` if the pointer is NULL) |
-| `%d` | a decimal (base 10) number |
-| `%i` | an integer in base 10 |
-| `%u` | an unsigned decimal (base 10) number |
-| `%x` | a number in hexadecimal, lowercase |
-| `%X` | a number in hexadecimal, uppercase |
-| `%%` | a percent sign |
+| `%c` | Prints a single character. |
+| `%s` | Prints a string. |
+| `%p` | Prints a pointer address in hexadecimal. |
+| `%d` | Prints a signed decimal integer. |
+| `%i` | Prints a signed decimal integer. |
+| `%u` | Prints an unsigned decimal integer. |
+| `%x` | Prints a hexadecimal number in lowercase. |
+| `%X` | Prints a hexadecimal number in uppercase. |
+| `%%` | Prints the percent character. |
 
-As required by the subject, the buffer management of the original `printf()` is **not** implemented: every character is written directly with `write`.
-
-### Project structure
-
-| File | Role |
-|---|---|
-| `ft_printf.h` | header: includes and prototypes |
-| `ft_printf.c` | `ft_printf()` and `ft_format()` (chooses the right function for each conversion) |
-| `ft_putchar.c` | prints one character |
-| `ft_putstr.c` | prints a string |
-| `ft_putnbr.c` | prints a signed number (`%d`, `%i`) |
-| `ft_printunbr.c` | prints an unsigned number (`%u`) |
-| `ft_puthex.c` | prints a number in hexadecimal (`%x`, `%X`) |
-| `ft_printptr.c` | prints a pointer (`%p`) |
-| `Makefile` | builds `libftprintf.a` |
+The function returns the total number of characters printed. If an output operation fails, it returns `-1`.
 
 ## Instructions
 
 ### Compilation
 
-The library is compiled with `cc` and the flags `-Wall -Wextra -Werror`, and created with `ar`.
+To compile the library, run:
 
+```bash
+make
 ```
-make        # builds libftprintf.a at the root of the repository
-make clean  # removes the object files
-make fclean # removes the object files and libftprintf.a
-make re     # fclean, then all
+
+This generates the static library:
+
+```bash
+libftprintf.a
+```
+
+### Available Makefile commands
+
+```bash
+make        # Compile the library
+make clean  # Remove object files
+make fclean # Remove object files and library
+make re     # Recompile everything
 ```
 
 ### Usage
 
-Include the header in your code:
+Include the header file in your C program:
+
+```c
+#include "ft_printf.h"
+```
+
+Compile your program with the library:
+
+```bash
+cc main.c libftprintf.a -o program
+```
+
+Example:
 
 ```c
 #include "ft_printf.h"
 
 int main(void)
 {
-	int	count;
-
-	count = ft_printf("Hello %s, you are %d years old\n", "42", 42);
-	ft_printf("%d characters were printed\n", count);
-	return (0);
+    ft_printf("Hello %s!\n", "World");
+    ft_printf("Number: %d\n", 42);
+    ft_printf("Hexadecimal: %x\n", 1337);
+    return (0);
 }
 ```
 
-Compile your program with the library:
+## Algorithm and Data Structures
 
-```
-cc main.c libftprintf.a -o test
-./test
-```
+### 1. General Algorithm
 
-## Technical choices and algorithm
+The implementation follows a sequential parsing algorithm.
 
-### Variable number of arguments
+The `ft_printf()` function reads the format string character by character.
 
-`ft_printf()` uses the macros of `<stdarg.h>`:
+- If the current character is not `%`, it is printed directly.
+- If the current character is `%`, the next character is checked to identify the requested conversion.
+- The corresponding helper function is called to print the argument.
+- The number of successfully printed characters is counted.
+- The process continues until the end of the format string.
 
-- `va_start` starts reading the arguments after `format`.
-- `va_arg` gets the next argument, with the type we ask for.
-- `va_end` ends the reading.
+### 2. Variadic Functions
 
-### Main loop
+The project uses variadic functions to accept a variable number of arguments.
 
-`ft_printf()` reads the format string one character at a time:
+The `<stdarg.h>` library provides the following macros:
 
-- If the character is not `%`, it is printed directly.
-- If it is `%`, the next character is given to `ft_format()`, which calls the right function for the conversion (`c`, `s`, `d`, `i`, `u`, `x`, `X`, `p` or `%`).
+- `va_list`: Stores the information needed to access variadic arguments.
+- `va_start()`: Initializes access to the variadic arguments.
+- `va_arg()`: Retrieves the next argument with the requested type.
+- `va_end()`: Ends access to the variadic arguments.
 
-The `va_list` is passed **by pointer** (`va_list *`) to `ft_format()`, so that when `va_arg` is called there, the main function continues with the next argument.
+These macros allow `ft_printf()` to retrieve arguments according to the conversion specifiers in the format string.
 
-### Counting and error handling
+### 3. Conversion Algorithms
 
-Every print function returns the number of characters it wrote, or `-1` if `write` failed. `ft_printf()` adds these values to a counter. As soon as one of them is `-1`, the loop stops and `ft_printf()` returns `-1`. This is why the return value of every `write` is checked.
+Each conversion is handled by a dedicated function.
 
-### Printing numbers with recursion
+- **Character (`%c`):** Prints one character using `write()`.
+- **String (`%s`):** Iterates through the string and prints each character.
+- **Pointer (`%p`):** Converts the pointer address into its hexadecimal representation.
+- **Signed integers (`%d`, `%i`):** Handles negative and positive numbers and converts them into decimal characters.
+- **Unsigned integer (`%u`):** Converts an unsigned integer into decimal characters.
+- **Hexadecimal (`%x`, `%X`):** Converts an integer into base 16 using lowercase or uppercase hexadecimal characters.
+- **Percent (`%%`):** Prints the `%` character directly.
 
-To print a number, we need its digits from left to right, but the operations `n % 10` and `n / 10` give the digits from right to left. The solution is **recursion**:
+### 4. Recursion and Number Conversion
 
-1. If the number has more than one digit, call the function on `n / 10` first (this prints all the digits on the left).
-2. Then print the last digit with `n % 10 + '0'`.
+The integer-printing functions use recursion to display numbers digit by digit.
 
-The same idea is used in all the number functions:
+For decimal numbers, the algorithm divides the number by 10 to obtain the digits from left to right.
 
-- `ft_putnbr` (`%d`, `%i`): if the number is negative, it prints `-` first and makes the number positive. It takes a `long`, so the value `INT_MIN` can be made positive without overflow.
-- `ft_printunbr` (`%u`): same algorithm, with an `unsigned long`, and no sign.
-- `ft_printhex` (`%x`, `%X`): same algorithm with `n / 16` and `n % 16`. The digit is taken from a **base string** given as a parameter (`"0123456789abcdef"` or `"0123456789ABCDEF"`). Using a base string allows one single function for lowercase and uppercase.
+For hexadecimal numbers, the algorithm uses division and modulo 16 to obtain hexadecimal digits.
 
-### Pointers
+This approach avoids the need for complex data structures to reverse the order of the digits.
 
-`ft_printptr` (`%p`) converts the pointer to an `unsigned long`, prints `0x`, then prints the address with `ft_printhex` in lowercase. If the pointer is NULL, it prints `(nil)`, like the original `printf()` on Linux.
+### 5. Error Handling and Character Counting
 
-### Why these choices
+Every output function checks whether `write()` successfully prints the requested characters.
 
-- **Recursion** gives short and simple functions, with no array and no memory allocation: the project does not use `malloc`, so there is no memory to free and no leak.
-- **One print function per conversion** keeps the code easy to read and to extend with a new conversion.
-- **No data structure** is needed: the format string is read with an index, and a counter keeps the number of printed characters.
+If an output operation fails, the error is propagated to the main function, which returns `-1`.
+
+A counter is maintained to track the total number of characters printed successfully. This counter represents the return value of `ft_printf()`.
 
 ## Resources
 
-### References
+The following resources were useful for understanding and implementing this project:
 
-- `man 3 printf`: description of the original function and its conversions
-- `man 3 stdarg`: `va_start`, `va_arg`, `va_end`
-- `man 2 write`: the system call used to print
-- `man ar`: creation of a static library
-- GNU Make documentation: https://www.gnu.org/software/make/manual/
-- 42 subject of the project: `ft_printf` (version 12.1)
+- **Linux Manual Pages**
+  - `man 3 printf`
+  - `man 3 stdarg`
+  - `man 2 write`
+- **C Programming Language:** Understanding functions, pointers, recursion, and data types.
+- **GNU C Library Documentation:** Variadic functions and formatted output.
+- **42 Subject:** The official ft_printf project instructions.
 
-### Use of AI
+### AI Usage
 
-AI was used as a learning tool during this project:
- 
-* To understand C concepts and how the original `printf()` works.
-* To go deeper into variadic functions (registers, stack, `va_list`, `va_arg`) and understand how `printf()` works.
-* To check possible test cases and edge cases.
-* To review parts of the code and understand possible errors.
+AI tools were used as learning and support resources during the project.
 
-All explanations and suggestions were reviewed to improve my understanding of the functions and their implementation.
+They were used for:
+- Clarifying the behavior of the standard `printf()` function.
+- Reviewing concepts related to file descriptors, system calls, and `write()`.
+- Improving documentation and explaining technical concepts.
+
+AI was used as a support tool for understanding and documentation. The final implementation and verification of the project remain the responsibility of the authors.
